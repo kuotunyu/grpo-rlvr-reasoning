@@ -7,7 +7,8 @@
 `Qwen/Qwen2.5-3B-Instruct` 在 GSM8K 上的數學推理,驗證 DeepSeek-R1 帶起的 RLVR 敘事:
 單靠規則式獎勵(答對 + 格式,不用 reward model),reward 乾淨爬升、格式遵循率從
 19.5% 衝到 90%。這裡也誠實記錄了一個反直覺的發現:**completion 長度並沒有隨訓練
-無腦成長**,模型學到的其實是「難題多想、易題少想」的效率提升,詳見下方分析。
+無腦成長**,整體輸出反而縮短約 22 token;「難題寫得比易題長」是 base 模型原本就有的
+分配,詳見下方分析。
 
 - 訓練:Google Colab Pro+(L4 GPU,延長訓練那段換 A100)× [Unsloth](https://unsloth.ai) GRPO × vLLM rollout
 - 模型:🤗 [qwen2.5-3b-grpo-gsm8k](https://huggingface.co/steven0226/qwen2.5-3b-grpo-gsm8k)(merged 16bit)/
@@ -84,11 +85,11 @@ reward hacking 模式。
 從未直接獎勵「長度」本身,只獎勵答對與格式對;GSM8K 對 Qwen2.5-3B-Instruct 這個
 規模的模型來說,也還沒難到需要更長的推理鏈才能算對。
 
-不過長度的分配方式其實**很聰明**:把 200 題測試依題目字數切五等分,trained 模型
-在**每個難度區間都比 base 模型短 15~30 token**,但同時**難題本身仍分配到更多
-token**(以 base 模型答錯的題目當難度 proxy,trained 模型在這些難題上平均多寫
-約 60 token)。也就是說,模型學到的不是「一律講更長」,而是**難題多想、易題少想**
-的效率提升 —— 這其實比單純的長度暴力成長更貼近「有效推理」的本意。
+再看長度怎麼分配:把 200 題測試依題目字數切五等分,trained 模型
+在**每個難度區間都比 base 模型短 15~30 token**。以 base 模型答錯的 48 題(flexible
+口徑)當難度 proxy,trained 模型在難題上平均比易題多寫約 60 token,但 **base 模型本來
+就多寫約 51 token**,差距只增加約 9 token(bootstrap 95% CI 約 [−23, +44]),未達顯著。
+也就是說,輸出整體變短,但目前的資料不足以說模型學會了「難題多想、易題少想」。
 
 ## 評測(GSM8K test 前 200 題,greedy)
 
@@ -137,8 +138,8 @@ python eval/analyze_paired.py     # 不跑模型,重建配對統計
    跳動,是正常現象。本專案實際做過這個實驗:1000 步的結果與 500 步幾乎一致
    (見上一節),證實了長度不成長不是訓練不夠久。
 
-> 📉 **前 ~100 步 reward ≈ 0 是正常現象**(Unsloth 官方文件:等 150–300 步才開始爬),
-> 不要提早砍掉健康的 run。
+> 📉 **前 ~100 步 reward 可能接近 0**(Unsloth 官方文件:等 150–300 步才開始爬);
+> 本專案這次從 ~1.4 起步、約 200 步進入高原。不要提早砍掉健康的 run。
 
 OOM 時的調參階梯(依序嘗試):`GPU_MEMORY_UTILIZATION` 0.85→0.7 →
 `NUM_GENERATIONS` 8→6 → `MAX_COMPLETION_LENGTH` 768→512。
