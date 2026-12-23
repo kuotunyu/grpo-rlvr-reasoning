@@ -166,7 +166,7 @@ L4 + 3B 是成本甜蜜點;想上 7B 只要改 notebook 的 PARAMS cell:
 | 參數 | 3B(L4) | 7B(A100 40GB) |
 |---|---|---|
 | `MODEL_NAME` | Qwen/Qwen2.5-3B-Instruct | `Qwen/Qwen2.5-7B-Instruct` |
-| `LORA_R` | 32 | 64(官方建議區間上緣) |
+| `LORA_R` | 32 | 64([Unsloth 官方文件](https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/lora-hyperparameters-guide)列出的建議值為 8–128,並建議選 16 或 32) |
 | `MAX_COMPLETION_LENGTH` | 768 | 1024(A100 放得下,推理空間更大) |
 | `LOAD_IN_4BIT` | True | True;VRAM 有餘裕可改 False(16bit LoRA,品質略升) |
 | `MAX_STEPS` | 500 | 500–1000(7B 學得動更多步) |
